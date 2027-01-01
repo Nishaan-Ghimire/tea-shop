@@ -10,7 +10,8 @@ Choose a section in the sidebar, select a photo, update its alt text and save. U
 
 ## Hosting and launch
 
-- Run one Next.js server with a private persistent writable directory. Set DATA_DIR to its absolute path, outside public. The default is ./data. Back it up securely. The site stores content.json, uploaded WebP files and messages.jsonl there. Ephemeral serverless storage will lose edits. Old image URLs remain accessible until files are removed.
+- On Vercel, connect a private Vercel Blob store to supply BLOB_READ_WRITE_TOKEN. Content, uploaded photos and individual enquiries are saved under separate production, preview and development prefixes. Only WebP photos are served through /media. The initial production layout follows the saved homepage order. Local files are not uploaded automatically.
+- Without a Blob token, run one Next.js server with a private persistent writable directory. Set DATA_DIR to its absolute path, outside public. The default is ./data. Back it up securely. The site stores content.json, uploaded WebP files and messages.jsonl there. Ephemeral serverless storage will lose edits. Old image URLs remain accessible until files are removed.
 - Use HTTPS and set SITE_URL to the public origin without a trailing slash for sitemap.xml. The default is https://simanatea.com. Configure your reverse proxy to overwrite X-Real-IP for the in-memory request limit.
 - Read enquiries in /admin?edit=inbox. To also notify the main contact email, set SMTP_HOST, SMTP_PORT (587 or 465), SMTP_USER, SMTP_PASSWORD and SMTP_FROM. Verify delivery with the actual mailbox before going live.
 - The supplied logo is original. The other bundled images are AI illustrations. Replace them with approved photos, particularly tea, garden and founder imagery. Review all copy, phone, email addresses and product details with the owner. No payments or order processing are enabled.

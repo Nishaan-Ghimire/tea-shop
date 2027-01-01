@@ -2,7 +2,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import path from "node:path";
+import { Design, validDesign } from "./design";
 import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import {
@@ -10,8 +10,10 @@ import {
   authenticated,
   sign,
   content,
-  dir,
-  update,
+  savePhoto,
+  snapshot,
+  version,
+  writeDesign,
   record,
 } from "./store";
 import { defaults, Block, teas } from "./content";
@@ -46,7 +48,8 @@ export async function logout() {
 export async function save(key: string, previous: string, data: FormData) {
   if (!(await authenticated())) redirect("/admin");
   if (!Object.hasOwn(defaults, key)) return "Unknown section.";
-  const block = content()[key];
+  const { value, etag } = await snapshot();
+  const block = value.c[key];
   if (
     [...data.values()].reduce(
       (total, file) => total + (file instanceof File ? file.size : 0),
@@ -77,7 +80,11 @@ export async function save(key: string, previous: string, data: FormData) {
       block[field] = value;
     }
   }
-  update(key, block);
+  try {
+    await writeDesign(value, etag);
+  } catch {
+    return "Could not save. Reload and try again.";
+  }
   revalidatePath("/", "layout");
   return "Saved. Your changes are live.";
 }
@@ -117,7 +124,7 @@ export async function enquire(
     .filter((k) => teas.includes(k))
     .join(", ");
   try {
-    record(entry);
+    await record(entry);
   } catch {
     return "We could not save your enquiry. Please email us directly.";
   }
@@ -140,7 +147,7 @@ export async function enquire(
         })
         .sendMail({
           from: SMTP_FROM,
-          to: content().brand.email,
+          to: (await content()).brand.email,
           subject: "Simana Tea • " + entry.Kind + " enquiry",
           text: Object.entries(entry)
             .map(([k, v]) => k + ": " + v)
@@ -169,7 +176,7 @@ export async function uploadPhoto(data: FormData, field = "image") {
       )
     )
       return "Use JPEG, PNG, WebP or AVIF.";
-    await image
+    const bytes = await image
       .rotate()
       .resize({
         width: 2400,
@@ -178,26 +185,26 @@ export async function uploadPhoto(data: FormData, field = "image") {
         withoutEnlargement: true,
       })
       .webp({ quality: 88 })
-      .toFile(path.join(dir, id));
+      .toBuffer();
+    await savePhoto(id, bytes);
     return "/media/" + id;
   } catch {
     return "Could not process that image. Try a smaller JPEG or PNG.";
   }
 }
-import { design, version, writeDesign } from "./store";
-import { Design, validDesign } from "./design";
+
 export async function publish(d: Design, revision: string) {
   if (!(await authenticated())) redirect("/admin");
-  const current = design();
+  const { value: current, etag } = await snapshot();
   if (version(current) !== revision)
     return { error: "Someone changed the site. Reload before editing again." };
   try {
     if (!validDesign(d, current.c))
       return { error: "Check required fields and links before publishing." };
-    writeDesign(d);
+    await writeDesign(d, etag);
   } catch {
     return { error: "Could not save your changes." };
   }
   revalidatePath("/", "layout");
-  return { revision: version(design()) };
+  return { revision: version(d) };
 }

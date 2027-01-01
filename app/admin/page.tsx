@@ -10,7 +10,7 @@ export default async function Admin({
 }: {
   searchParams: Promise<{ edit?: string }>;
 }) {
-  const c = content();
+  const c = await content();
   if (!(await authenticated()))
     return (
       <main className="login">
@@ -22,6 +22,7 @@ export default async function Admin({
       </main>
     );
   const { edit = "home" } = await searchParams;
+  const inbox = edit === "inbox" ? await messages() : [];
   const key = Object.hasOwn(c, edit) ? edit : "home";
   const label = (k: string) =>
     k === "brand"
@@ -65,8 +66,8 @@ export default async function Admin({
           {edit === "inbox" ? (
             <>
               <h1>Enquiries</h1>
-              {messages().length === 0 && <p>No enquiries yet.</p>}
-              {messages().map((m, i) => (
+              {inbox.length === 0 && <p>No enquiries yet.</p>}
+              {inbox.map((m, i) => (
                 <details key={i}>
                   <summary>
                     {m.Kind} · {m.Name} · {m.Received.slice(0, 10)}

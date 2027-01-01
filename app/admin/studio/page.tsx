@@ -13,6 +13,6 @@ export default async function Page() {
         <Login studio />
       </main>
     );
-  const initial = design();
+  const initial = await design();
   return <Studio initial={initial} revision={version(initial)} />;
 }

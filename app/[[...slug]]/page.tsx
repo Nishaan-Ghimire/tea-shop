@@ -12,7 +12,7 @@ async function route(params: Props["params"]) {
   const path = "/" + ((await params).slug || []).join("/");
   const k = routes[path];
   if (!k) notFound();
-  const { c, pages } = design();
+  const { c, pages } = await design();
   return { path, k, c, pages, b: c[k] };
 }
 export async function generateMetadata({ params }: Props) {
